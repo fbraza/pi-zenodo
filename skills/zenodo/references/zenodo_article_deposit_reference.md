@@ -19,7 +19,7 @@ Use bearer-token authentication only:
 Authorization: Bearer <token>
 ```
 
-For v1 draft operations, the token needs `deposit:write`. Future publish actions require `deposit:actions`, but publishing is not available in v1.
+Draft operations need `deposit:write`. Publishing needs `deposit:actions`.
 
 ## Tool-to-Endpoint Mapping
 
@@ -32,8 +32,11 @@ For v1 draft operations, the token needs `deposit:write`. Future publish actions
 | `zenodo_upload_file` | `GET /deposit/depositions/:id`, then `PUT {links.bucket}/{filename}` |
 | `zenodo_update_metadata` | `GET /deposit/depositions/:id`, then `PUT /deposit/depositions/:id` |
 | `zenodo_delete_draft` | `GET /deposit/depositions/:id`, then `DELETE /deposit/depositions/:id` |
+| `zenodo_publish_deposition` | `GET /deposit/depositions/:id`, then `POST /deposit/depositions/:id/actions/publish` |
 
 The mutating tools check that `submitted === false` before upload, update, or delete.
+
+The publish tool additionally requires the exact phrase `publish <environment> deposition <id>` before any network request.
 
 ## Journal Article Metadata Shape
 
@@ -82,6 +85,20 @@ Constraints enforced locally:
 
 ## Draft-only Safety
 
-Published Zenodo records are difficult or impossible to modify in-place, especially files. v1 therefore intentionally stops at draft preparation.
+Published Zenodo records are difficult or impossible to modify in-place, especially files. The standard workflow intentionally stops at draft preparation.
 
-Use the preflight summary in `SKILL.md` before any later publishing workflow is considered.
+Use the preflight summary in `SKILL.md` before publishing is considered.
+
+## Publishing Safety
+
+Publishing is opt-in and guarded:
+
+1. exact confirmation phrase is checked locally before requests;
+2. the deposition is fetched;
+3. response ID must match the requested deposition ID;
+4. `submitted` must be `false`;
+5. at least one file must be present;
+6. server-side article metadata must validate;
+7. only then is `POST /deposit/depositions/:id/actions/publish` called.
+
+The publish tool returns a copyable receipt in normal tool output and structured details. It does not write a local receipt file.

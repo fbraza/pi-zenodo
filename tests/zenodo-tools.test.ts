@@ -20,6 +20,10 @@ import {
 import { listZenodoDepositions } from "../src/tools/list-depositions.ts";
 import { listZenodoLicenses } from "../src/tools/list-licenses.ts";
 import {
+	createZenodoPublishDepositionTool,
+	publishZenodoDeposition,
+} from "../src/tools/publish-deposition.ts";
+import {
 	createZenodoUploadFileTool,
 	uploadZenodoFile,
 } from "../src/tools/upload-file.ts";
@@ -91,6 +95,7 @@ test("extension registers the implemented Zenodo tools", () => {
 			"zenodo_upload_file",
 			"zenodo_update_metadata",
 			"zenodo_delete_draft",
+			"zenodo_publish_deposition",
 		],
 	);
 });
@@ -629,4 +634,136 @@ test("deleteZenodoDraft validates deposition id before requests", async () => {
 		/deposition_id must be a positive integer/,
 	);
 	assert.equal(fake.calls.length, 0);
+});
+
+function publishableDraft(overrides: Record<string, unknown> = {}) {
+	return {
+		id: 123,
+		submitted: false,
+		state: "unsubmitted",
+		files: [{ key: "article.pdf", size: 12345, checksum: "md5:abc" }],
+		metadata: validArticleMetadata(),
+		...overrides,
+	};
+}
+
+test("publishZenodoDeposition rejects wrong confirmation before network requests", async () => {
+	const fake = fakeClient({});
+
+	await assert.rejects(
+		() =>
+			publishZenodoDeposition(
+				{ deposition_id: 123, confirmation: "publish sandbox deposition 999" },
+				undefined,
+				{ createClient: fake.createClient },
+			),
+		/confirmation must exactly equal "publish sandbox deposition 123"/,
+	);
+	await assert.rejects(
+		() =>
+			publishZenodoDeposition(
+				{
+					environment: "production",
+					deposition_id: 123,
+					confirmation: "publish sandbox deposition 123",
+				},
+				undefined,
+				{ createClient: fake.createClient },
+			),
+		/confirmation must exactly equal "publish production deposition 123"/,
+	);
+	assert.equal(fake.calls.length, 0);
+});
+
+test("publishZenodoDeposition fails before POST for unsafe preflight states", async () => {
+	for (const preflight of [
+		publishableDraft({ submitted: true, state: "done" }),
+		publishableDraft({ submitted: undefined }),
+		publishableDraft({ files: [] }),
+		publishableDraft({ metadata: validArticleMetadata({ title: "" }) }),
+		publishableDraft({ id: 456 }),
+	]) {
+		const fake = fakeClient(preflight);
+		await assert.rejects(
+			() =>
+				publishZenodoDeposition(
+					{ deposition_id: 123, confirmation: "publish sandbox deposition 123" },
+					undefined,
+					{ createClient: fake.createClient },
+				),
+		);
+		assert.equal(fake.calls.length, 1);
+		assert.equal(fake.calls[0]?.requestConfig.method, "GET");
+	}
+});
+
+test("publishZenodoDeposition publishes valid preflight and returns receipt", async () => {
+	const preflight = publishableDraft({
+		files: [{ filename: "article.pdf", filesize: 12345, checksum: "md5:abc" }],
+	});
+	const published = {
+		...preflight,
+		submitted: true,
+		state: "done",
+		doi: "10.5281/zenodo.123",
+		record_url: "https://zenodo.org/records/123",
+	};
+	const fake = fakeClient([preflight, published]);
+	const controller = new AbortController();
+	const result = await publishZenodoDeposition(
+		{ deposition_id: 123, confirmation: "publish sandbox deposition 123" },
+		controller.signal,
+		{ createClient: fake.createClient },
+	);
+
+	assert.equal(result.environment, "sandbox");
+	assert.equal(result.deposition_id, 123);
+	assert.equal(result.deposition.doi, "10.5281/zenodo.123");
+	assert.match(result.receipt, /Receipt:/);
+	assert.match(result.receipt, /DOI: 10\.5281\/zenodo\.123/);
+	assert.match(result.receipt, /Files: article\.pdf \(12345 bytes, md5:abc\)/);
+	assert.deepEqual(fake.calls[0]?.requestConfig, {
+		method: "GET",
+		url: "/deposit/depositions/123",
+		signal: controller.signal,
+	});
+	assert.deepEqual(fake.calls[1]?.requestConfig, {
+		method: "POST",
+		url: "/deposit/depositions/123/actions/publish",
+		signal: controller.signal,
+	});
+	assert.deepEqual(fake.calls[1]?.requestContext, {
+		endpoint: "/deposit/depositions/123/actions/publish",
+		method: "POST",
+		deposition_id: 123,
+	});
+});
+
+test("publishZenodoDeposition rejects mismatched publish response ids", async () => {
+	const preflight = publishableDraft();
+	const fake = fakeClient([preflight, { ...preflight, id: 456 }]);
+
+	await assert.rejects(
+		() =>
+			publishZenodoDeposition(
+				{ deposition_id: 123, confirmation: "publish sandbox deposition 123" },
+				undefined,
+				{ createClient: fake.createClient },
+			),
+		/publish response id 456 did not match requested deposition_id 123/,
+	);
+});
+
+test("publish tool output is copyable and includes receipt", async () => {
+	const preflight = publishableDraft();
+	const fake = fakeClient([preflight, { ...preflight, doi: "10.5281/zenodo.123" }]);
+	const tool = createZenodoPublishDepositionTool({ createClient: fake.createClient });
+	const result = await tool.execute("call", {
+		deposition_id: 123,
+		confirmation: "publish sandbox deposition 123",
+	});
+
+	assert.match(result.content[0]?.text ?? "", /Published Zenodo sandbox deposition 123/);
+	assert.match(result.content[0]?.text ?? "", /Receipt:/);
+	assert.match(result.content[0]?.text ?? "", /DOI: 10\.5281\/zenodo\.123/);
 });

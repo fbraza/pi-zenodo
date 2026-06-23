@@ -1,7 +1,7 @@
 ---
 name: zenodo
-description: Prepares, validates, uploads, and manages draft Zenodo journal article deposits from PDF files. Use when creating Zenodo draft records for publications or article PDFs.
-allowed-tools: Read, WebFetch, WebSearch, zenodo_create_draft, zenodo_get_deposition, zenodo_list_depositions, zenodo_list_licenses, zenodo_upload_file, zenodo_update_metadata, zenodo_delete_draft
+description: Prepares, validates, uploads, manages, and optionally publishes Zenodo journal article deposits from PDF files. Use when creating Zenodo records for publications or article PDFs.
+allowed-tools: Read, WebFetch, WebSearch, zenodo_create_draft, zenodo_get_deposition, zenodo_list_depositions, zenodo_list_licenses, zenodo_upload_file, zenodo_update_metadata, zenodo_delete_draft, zenodo_publish_deposition
 starting-prompt: Prepare a Zenodo journal article draft from provided PDF files, extract and confirm candidate metadata, upload to sandbox by default, and stop before publish.
 ---
 
@@ -9,7 +9,7 @@ starting-prompt: Prepare a Zenodo journal article draft from provided PDF files,
 
 Use this skill to prepare **unpublished draft Zenodo deposits for journal article PDFs**.
 
-This skill is intentionally conservative: it can create and manage drafts, but it cannot publish records. Publishing is deferred to a later guarded workflow.
+This skill is intentionally conservative: the default workflow creates and manages drafts, then stops. Publishing is available only as a separate, opt-in action after preflight review and exact user confirmation.
 
 Draft-only and sandbox are separate concepts:
 
@@ -22,7 +22,13 @@ Draft-only and sandbox are separate concepts:
 
 - Default to `environment: "sandbox"` unless the user explicitly requests production.
 - If the user requests `environment: "production"`, state clearly that this creates or modifies a real unpublished Zenodo draft.
-- Do not publish. No publish tool exists in v1.
+- Default workflow stops at draft preflight. Do not publish unless the user explicitly asks after reviewing the preflight summary.
+- Never auto-publish from create, upload, update, list, or get operations.
+- Publishing requires the user to provide the exact confirmation phrase:
+  - `publish sandbox deposition <id>`
+  - `publish production deposition <id>`
+- Do not synthesize, infer, or reuse the confirmation phrase. Wait for the user to type it.
+- Production publishing is real and irreversible; files cannot be changed in-place after publication.
 - Do not write local files, receipts, manifests, or transformed metadata files.
 - Use local files read-only, except for remote Zenodo API actions through the Zenodo tools.
 - Never guess access rights, license, embargo date, access conditions, publication date, or grant IDs.
@@ -42,8 +48,9 @@ Draft-only and sandbox are separate concepts:
 - `zenodo_upload_file`: upload a local file to a draft bucket, deriving the bucket from the deposition ID.
 - `zenodo_update_metadata`: validate and update journal article metadata on an unpublished draft.
 - `zenodo_delete_draft`: delete an unpublished draft after explicit user request.
+- `zenodo_publish_deposition`: publish a draft only after exact confirmation and preflight validation.
 
-All mutating tools are draft-only and fail closed unless Zenodo confirms the deposition is an unpublished draft.
+Draft-editing and delete tools fail closed unless Zenodo confirms the deposition is an unpublished draft. Publishing also requires an unpublished draft preflight plus the exact confirmation phrase.
 
 ## Standard Workflow
 
@@ -58,6 +65,21 @@ All mutating tools are draft-only and fail closed unless Zenodo confirms the dep
 9. Present a preflight summary and stop.
 
 Do not combine these steps into an implicit publish workflow.
+
+## Opt-in Publishing Workflow
+
+Only start publishing after the standard workflow has produced a preflight summary and the user explicitly asks to publish.
+
+1. Restate that publishing is irreversible for files in that record version.
+2. For production, state that this is a real Zenodo publication action.
+3. Tell the user the exact required confirmation phrase:
+   - `publish sandbox deposition <id>` for sandbox
+   - `publish production deposition <id>` for production
+4. Wait for the user to type that phrase.
+5. Call `zenodo_publish_deposition` with the matching `environment`, `deposition_id`, and exact `confirmation`.
+6. Report the returned receipt. Do not write a local receipt file.
+
+If the user asks to publish but has not provided the exact phrase, ask for it. Do not fabricate it on the user's behalf.
 
 ## Required Metadata for Journal Articles
 
@@ -118,6 +140,14 @@ When extracting:
 - Use the abstract as `description`; remove redundant “Abstract” headings and publisher boilerplate.
 
 If the PDF appears scanned or `Read` cannot extract usable text, stop and ask the user for OCR text or the required metadata.
+
+## Article Type Checklist
+
+- Original research: check for abstract, funding, data availability statements, trial or registry identifiers, supplementary files, and research article publication date.
+- Review paper: abstract may be unstructured; funding may be sparse; do not invent keywords or grant IDs.
+- Letter, comment, correspondence, or editorial: abstract may be absent; ask whether to use the first paragraph or another confirmed summary as `description`.
+- Short items may omit issue, pages, or affiliations; ask rather than guessing.
+- If the article type is not a journal article, stop and ask whether this v1 skill is appropriate before using `publication_type: "article"`.
 
 ## Access Rights and License
 

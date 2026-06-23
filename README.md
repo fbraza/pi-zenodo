@@ -3,10 +3,10 @@
 A [Pi](https://pi.dev) extension providing [Zenodo](https://zenodo.org) draft
 tools for journal article deposits via the Zenodo REST API.
 
-Current v1 scope is draft-only: create Zenodo drafts, retrieve/list depositions,
-list licenses, upload article PDFs/files to draft buckets, update validated
-journal article metadata, and delete unpublished drafts. Publishing is
-intentionally deferred to a later guarded workflow.
+Current scope: create Zenodo drafts, retrieve/list depositions, list licenses,
+upload article PDFs/files to draft buckets, update validated journal article
+metadata, delete unpublished drafts, and optionally publish after exact
+confirmation and preflight validation.
 
 Draft-only does not mean sandbox-only. Sandbox is the default test environment;
 production can be selected explicitly, but records remain unpublished drafts.
@@ -31,6 +31,9 @@ The `zenodo` skill guides the agent through draft-only journal article deposits:
 3. confirm ambiguous or policy-sensitive fields,
 4. create/update/upload to a Zenodo draft,
 5. retrieve the draft and stop before publish.
+
+Publishing is a separate opt-in step requiring an exact confirmation phrase such
+as `publish sandbox deposition 123` or `publish production deposition 123`.
 
 ## Environments
 
