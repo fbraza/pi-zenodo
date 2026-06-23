@@ -90,6 +90,10 @@ test("requires creator names and validates optional creator fields", () => {
 test("rejects empty optional article strings", () => {
 	const fields = fieldsFor(
 		validArticleMetadata({
+			access_right: "closed",
+			license: "",
+			embargo_date: "",
+			access_conditions: "",
 			doi: "",
 			journal_title: " ",
 			journal_volume: "",
@@ -100,6 +104,9 @@ test("rejects empty optional article strings", () => {
 	);
 
 	assert.deepEqual(fields, [
+		"license",
+		"embargo_date",
+		"access_conditions",
 		"doi",
 		"journal_title",
 		"journal_volume",

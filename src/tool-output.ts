@@ -10,10 +10,6 @@ export type TextToolPayload<
 	details: TDetails;
 };
 
-export type TextToolUpdate<
-	TDetails extends Record<string, unknown> = Record<string, unknown>,
-> = (update: TextToolPayload<TDetails>) => void;
-
 export function textBlock(text: string): TextToolBlock {
 	return { type: "text", text };
 }
@@ -25,14 +21,4 @@ export function textResult<
 		content: [textBlock(text)],
 		details: (details ?? {}) as TDetails,
 	};
-}
-
-export function emitProgress<
-	TDetails extends Record<string, unknown> = Record<string, unknown>,
->(
-	onUpdate: TextToolUpdate<TDetails> | undefined,
-	text: string,
-	details?: TDetails,
-): void {
-	onUpdate?.(textResult(text, details));
 }

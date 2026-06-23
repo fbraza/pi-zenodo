@@ -170,14 +170,20 @@ function validateAccessRight(
 
 	if (accessRight === "open" || accessRight === "embargoed") {
 		requireNonEmptyString(record, "license", errors);
+	} else {
+		validateOptionalNonEmptyString(record, "license", errors);
 	}
 
 	if (accessRight === "embargoed") {
 		requireIsoDate(record, "embargo_date", errors);
+	} else {
+		validateOptionalNonEmptyString(record, "embargo_date", errors);
 	}
 
 	if (accessRight === "restricted") {
 		requireNonEmptyString(record, "access_conditions", errors);
+	} else {
+		validateOptionalNonEmptyString(record, "access_conditions", errors);
 	}
 }
 
