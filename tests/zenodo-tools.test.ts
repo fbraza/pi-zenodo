@@ -305,7 +305,6 @@ test("uploadZenodoFile derives the bucket URL and streams the local file", async
 				deposition_id: 654,
 				local_path: localPath,
 				remote_filename: "Article Final.pdf",
-				content_type: "application/pdf",
 			},
 			controller.signal,
 			{ createClient: fake.createClient },
@@ -324,7 +323,8 @@ test("uploadZenodoFile derives the bucket URL and streams the local file", async
 			"https://sandbox.zenodo.org/api/files/bucket-id/Article%20Final.pdf",
 		);
 		assert.deepEqual(fake.calls[1]?.requestConfig.headers, {
-			"Content-Type": "application/pdf",
+			"Content-Type": "application/octet-stream",
+			"Content-Length": 9,
 		});
 		assert.equal(fake.calls[1]?.requestConfig.maxBodyLength, Infinity);
 		assert.equal(fake.calls[1]?.requestConfig.maxContentLength, Infinity);
@@ -335,6 +335,40 @@ test("uploadZenodoFile derives the bucket URL and streams the local file", async
 			method: "PUT",
 			deposition_id: 654,
 		});
+	} finally {
+		await rm(tempDir, { recursive: true, force: true });
+	}
+});
+
+test("uploadZenodoFile rejects empty or truncated upload responses", async () => {
+	const tempDir = await mkdtemp(path.join(os.tmpdir(), "pi-zenodo-"));
+	try {
+		const localPath = path.join(tempDir, "article.pdf");
+		await writeFile(localPath, "pdf bytes");
+		const fake = fakeClient([
+			{
+				id: 654,
+				submitted: false,
+				state: "unsubmitted",
+				files: [],
+				links: { bucket: "https://sandbox.zenodo.org/api/files/bucket-id" },
+			},
+			{
+				key: "article.pdf",
+				size: 0,
+				checksum: "md5:d41d8cd98f00b204e9800998ecf8427e",
+			},
+		]);
+
+		await assert.rejects(
+			() =>
+				uploadZenodoFile(
+					{ deposition_id: 654, local_path: localPath },
+					undefined,
+					{ createClient: fake.createClient },
+				),
+			/reported 0 bytes.*local file size is 9 bytes/,
+		);
 	} finally {
 		await rm(tempDir, { recursive: true, force: true });
 	}
@@ -624,6 +658,32 @@ test("uploadZenodoFile rejects blank local_path and content_type before network 
 		/content_type must be non-empty/,
 	);
 	assert.equal(fake.calls.length, 0);
+});
+
+test("uploadZenodoFile rejects non-Zenodo bucket content types before network requests", async () => {
+	const tempDir = await mkdtemp(path.join(os.tmpdir(), "pi-zenodo-"));
+	try {
+		const localPath = path.join(tempDir, "article.pdf");
+		await writeFile(localPath, "pdf bytes");
+		const fake = fakeClient({});
+
+		await assert.rejects(
+			() =>
+				uploadZenodoFile(
+					{
+						deposition_id: 654,
+						local_path: localPath,
+						content_type: "application/pdf",
+					},
+					undefined,
+					{ createClient: fake.createClient },
+				),
+			/application\/octet-stream/,
+		);
+		assert.equal(fake.calls.length, 0);
+	} finally {
+		await rm(tempDir, { recursive: true, force: true });
+	}
 });
 
 test("deleteZenodoDraft validates deposition id before requests", async () => {

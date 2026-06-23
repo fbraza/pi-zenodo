@@ -74,6 +74,7 @@ Useful optional fields:
 ## File Upload Constraints
 
 The upload tool uses Zenodo's bucket upload API from `deposition.links.bucket`.
+Zenodo bucket uploads expect the raw file bytes with `Content-Type: application/octet-stream` and a `Content-Length` matching the local file size.
 
 Constraints enforced locally:
 

@@ -35,7 +35,8 @@ export const ZENODO_UPLOAD_FILE_PARAMS = Type.Object({
 	),
 	content_type: Type.Optional(
 		Type.String({
-			description: "Optional upload content type. Defaults to application/pdf.",
+			description:
+				"Optional upload content type. Defaults to application/octet-stream, as required by Zenodo bucket uploads.",
 		}),
 	),
 });
@@ -61,9 +62,14 @@ export async function uploadZenodoFile(
 	assertPositiveInteger(params.deposition_id, "deposition_id");
 	const localPath = params.local_path.trim();
 	if (!localPath) throw new Error("local_path must be non-empty.");
-	const contentType = params.content_type?.trim() || "application/pdf";
+	const contentType = params.content_type?.trim() || "application/octet-stream";
 	if (params.content_type !== undefined && !params.content_type.trim()) {
 		throw new Error("content_type must be non-empty when provided.");
+	}
+	if (contentType !== "application/octet-stream") {
+		throw new Error(
+			"Zenodo bucket uploads require content_type application/octet-stream.",
+		);
 	}
 	const remoteFilename = normalizeRemoteFilename(
 		params.remote_filename ?? path.basename(localPath),
@@ -101,6 +107,7 @@ export async function uploadZenodoFile(
 			data: createReadStream(localPath),
 			headers: {
 				"Content-Type": contentType,
+				"Content-Length": fileStat.size,
 			},
 			maxBodyLength: Infinity,
 			maxContentLength: Infinity,
@@ -112,6 +119,7 @@ export async function uploadZenodoFile(
 			deposition_id: params.deposition_id,
 		},
 	);
+	assertUploadedFileMatchesLocalFile(uploadedFile, fileStat.size, remoteFilename);
 
 	return {
 		environment,
@@ -148,6 +156,18 @@ export function registerZenodoUploadFileTool(
 	options: ZenodoToolOptions = {},
 ): void {
 	pi.registerTool(createZenodoUploadFileTool(options));
+}
+
+function assertUploadedFileMatchesLocalFile(
+	uploadedFile: ZenodoUploadedFile,
+	localSize: number,
+	remoteFilename: string,
+): void {
+	if (typeof uploadedFile.size !== "number") return;
+	if (uploadedFile.size === localSize) return;
+	throw new Error(
+		`Zenodo reported ${uploadedFile.size} bytes for uploaded file ${remoteFilename}, but local file size is ${localSize} bytes.`,
+	);
 }
 
 function normalizeRemoteFilename(filename: string): string {
