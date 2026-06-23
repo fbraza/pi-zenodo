@@ -1,6 +1,6 @@
 {
   "name": "@fbraza/pi-zenodo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pi extension with Zenodo draft tools for journal article deposits.",
   "license": "MIT",
   "type": "module",
