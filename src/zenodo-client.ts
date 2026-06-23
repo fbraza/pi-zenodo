@@ -51,7 +51,7 @@ export class ZenodoApiError extends Error {
 	readonly details: NormalizedZenodoError;
 
 	constructor(details: NormalizedZenodoError) {
-		super(details.message);
+		super(formatZenodoErrorMessage(details));
 		this.name = "ZenodoApiError";
 		this.details = details;
 	}
@@ -179,6 +179,17 @@ function normalizeValidationErrors(value: unknown): ZenodoValidationError[] {
 		if (!record) return { message: String(item) };
 		return { ...record } as ZenodoValidationError;
 	});
+}
+
+function formatZenodoErrorMessage(details: NormalizedZenodoError): string {
+	const lines = [details.message];
+	for (const error of details.zenodoErrors ?? []) {
+		const field = typeof error.field === "string" ? `${error.field}: ` : "";
+		const message =
+			typeof error.message === "string" ? error.message : JSON.stringify(error);
+		lines.push(`${field}${message}`);
+	}
+	return lines.join("\n");
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {

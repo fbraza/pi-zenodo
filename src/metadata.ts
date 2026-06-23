@@ -89,12 +89,12 @@ export function validateArticleMetadata(
 	requireNonEmptyString(record, "description", errors);
 	validateCreators(record.creators, errors);
 	validateAccessRight(record, errors);
-	validateOptionalString(record, "doi", errors);
-	validateOptionalString(record, "journal_title", errors);
-	validateOptionalString(record, "journal_volume", errors);
-	validateOptionalString(record, "journal_issue", errors);
-	validateOptionalString(record, "journal_pages", errors);
-	validateOptionalString(record, "language", errors);
+	validateOptionalNonEmptyString(record, "doi", errors);
+	validateOptionalNonEmptyString(record, "journal_title", errors);
+	validateOptionalNonEmptyString(record, "journal_volume", errors);
+	validateOptionalNonEmptyString(record, "journal_issue", errors);
+	validateOptionalNonEmptyString(record, "journal_pages", errors);
+	validateOptionalNonEmptyString(record, "language", errors);
 	validateKeywords(record.keywords, errors);
 	validateGrants(record.grants, errors);
 
@@ -147,8 +147,8 @@ function validateCreators(
 			return;
 		}
 		requireNonEmptyString(record, `${field}.name`, errors, "name");
-		validateOptionalString(record, `${field}.affiliation`, errors, "affiliation");
-		validateOptionalString(record, `${field}.orcid`, errors, "orcid");
+		validateOptionalNonEmptyString(record, `${field}.affiliation`, errors, "affiliation");
+		validateOptionalNonEmptyString(record, `${field}.orcid`, errors, "orcid");
 	});
 }
 
@@ -243,15 +243,18 @@ function requireNonEmptyString(
 	}
 }
 
-function validateOptionalString(
+function validateOptionalNonEmptyString(
 	record: Record<string, unknown>,
 	field: string,
 	errors: MetadataValidationIssue[],
 	key = field,
 ): void {
 	const value = record[key];
-	if (value !== undefined && typeof value !== "string") {
-		errors.push({ field, message: "Value must be a string when provided." });
+	if (value !== undefined && !isNonEmptyString(value)) {
+		errors.push({
+			field,
+			message: "Value must be a non-empty string when provided.",
+		});
 	}
 }
 

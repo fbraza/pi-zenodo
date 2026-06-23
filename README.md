@@ -1,18 +1,19 @@
 # @fbraza/pi-zenodo
 
-A [Pi](https://pi.dev) extension providing [Zenodo](https://zenodo.org) tools for
-uploading and publishing research outputs (publications, datasets, model
-artifacts, posters, software, etc.) via the Zenodo REST API.
+A [Pi](https://pi.dev) extension providing [Zenodo](https://zenodo.org) draft
+tools for journal article deposits via the Zenodo REST API.
 
-> Scaffolding stage — tools and skill content are not yet implemented.
+Current v1 scope is draft-only: create Zenodo drafts, retrieve depositions, and
+prepare validated journal article metadata. Publishing is intentionally deferred
+to a later guarded workflow.
 
 ## Layout
 
 ```
 pi-zenodo/
-├── src/                  # Extension entry point + tool modules (TODO)
-│   └── tools/            # One registerXxxTool(pi) per Zenodo action (TODO)
-├── skills/zenodo/        # Bundled SKILL.md + references/ (TODO)
+├── src/                  # Extension entry point + Zenodo tool modules
+│   └── tools/            # One registerXxxTool(pi) per Zenodo action
+├── skills/zenodo/        # Bundled SKILL.md + references/ (planned)
 ├── package.json          # pi-package manifest (extensions + skills)
 └── tsconfig.json         # Editor / type-check support (runtime uses jiti)
 ```

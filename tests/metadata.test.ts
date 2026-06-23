@@ -76,7 +76,7 @@ test("requires core article metadata fields", () => {
 test("requires creator names and validates optional creator fields", () => {
 	const fields = fieldsFor(
 		validArticleMetadata({
-			creators: [{ name: "", affiliation: 12, orcid: false }],
+			creators: [{ name: "", affiliation: "", orcid: false }],
 		}),
 	);
 
@@ -84,6 +84,28 @@ test("requires creator names and validates optional creator fields", () => {
 		"creators.0.name",
 		"creators.0.affiliation",
 		"creators.0.orcid",
+	]);
+});
+
+test("rejects empty optional article strings", () => {
+	const fields = fieldsFor(
+		validArticleMetadata({
+			doi: "",
+			journal_title: " ",
+			journal_volume: "",
+			journal_issue: "",
+			journal_pages: "",
+			language: "",
+		}),
+	);
+
+	assert.deepEqual(fields, [
+		"doi",
+		"journal_title",
+		"journal_volume",
+		"journal_issue",
+		"journal_pages",
+		"language",
 	]);
 });
 

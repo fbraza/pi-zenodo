@@ -1,7 +1,7 @@
 {
   "name": "@fbraza/pi-zenodo",
   "version": "0.1.0",
-  "description": "Pi extension with Zenodo deposition upload, file, and publish tools.",
+  "description": "Pi extension with Zenodo draft tools for journal article deposits.",
   "license": "MIT",
   "type": "module",
   "author": "Faouzi Braza",
