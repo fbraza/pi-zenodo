@@ -1,0 +1,53 @@
+{
+  "name": "@fbraza/pi-zenodo",
+  "version": "0.1.0",
+  "description": "Pi extension with Zenodo deposition upload, file, and publish tools.",
+  "license": "MIT",
+  "type": "module",
+  "author": "Faouzi Braza",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fbraza/pi-zenodo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fbraza/pi-zenodo/issues"
+  },
+  "homepage": "https://github.com/fbraza/pi-zenodo#readme",
+  "files": [
+    "src",
+    "skills",
+    "README.md"
+  ],
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "zenodo",
+    "deposit",
+    "data-sharing"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dependencies": {
+    "axios": "^1.7.9"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^0.79.6",
+    "@earendil-works/pi-tui": "^0.79.6",
+    "typebox": "^1.1.38"
+  }
+}
