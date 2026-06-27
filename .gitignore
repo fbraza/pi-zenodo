@@ -5,7 +5,7 @@ tests/cases/rwc/*
 tests/cases/perf/*
 !tests/cases/webharness/compilerToString.js
 test-args.txt
-tests/publications/**
+tests/publications/
 ~*.docx
 \#*\#
 .\#*
